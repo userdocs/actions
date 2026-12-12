@@ -19,7 +19,7 @@ jobs:
     name: "boost_version: ${{ matrix.boost_version }} download_archive: ${{ matrix.download_archive }} extract_archive: ${{ matrix.extract_archive }} working_dirs: ${{ matrix.working_dirs }}"
 
     steps:
-      - uses: userdocs/actions/boost@8cf6141527f0fd7b8403fb329907edf8dc2ad75f # v1.0.8
+      - uses: userdocs/actions/boost@9ab7ec099a3384c1316b0742dec3ab811daaf6cc # v1.0.10
         id: boost_version_info
         with:
           boost_version: ${{ matrix.boost_version }}
