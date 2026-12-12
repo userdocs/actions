@@ -43,19 +43,6 @@ runs:
           printf '[DEBUG] %s\n' "$1"
         }
 
-        to_gh_env() {
-          for kv in "$@"; do
-            case $kv in
-              *=*)
-                key=${kv%%=*}   # part before '='
-                val=${kv#*=}    # part after '='
-                printf -v "$key" '%s' "$val"
-                ;;
-            esac
-          done
-          printf '%s\n' "${1}" | tee -a "$GITHUB_ENV"
-        }
-
         to_gh_output() {
           printf '%s\n' "${1}" | tee -a "$GITHUB_OUTPUT"
         }
@@ -71,7 +58,7 @@ runs:
         case "${runner_arch}" in
           X86 | X64)
             if [[ ${guess_the_arch} =~ ^((default|amd64|x86|i386|i586|i686).*)$ ]]; then
-              to_gh_env "skip_qemu=true"
+              skip_qemu=true
               to_gh_output "skip_qemu=true"
               log_summary skip_qemu=true
             fi
@@ -80,7 +67,7 @@ runs:
             # arm64 hosts cannot run 32-bit arm binaries natively so those targets still need qemu
             if [[ ${guess_the_arch} =~ ^((default|aarch64|arm).*)$ ]] \
               && ! [[ ${runner_arch} == ARM64 && ${guess_the_arch} =~ ^(armel|armhf|armv7)$ ]]; then
-              to_gh_env "skip_qemu=true"
+              skip_qemu=true
               to_gh_output "skip_qemu=true"
               log_summary skip_qemu=true
             fi
@@ -90,16 +77,15 @@ runs:
         if [[ -z $skip_qemu ]]; then
           log_summary "host_arch=${runner_arch}"
           log_summary "qemu_target=${guess_the_arch}"
-          to_gh_env "qemu_target=${guess_the_arch}"
           to_gh_output "qemu_target=${guess_the_arch}"
         fi
 
     - name: Update apt cache
-      if: env.skip_qemu != 'true'
+      if: steps.qemu_check.outputs.skip_qemu != 'true'
       shell: bash
       run: sudo apt-get update
 
     - name: Install qemu user static
-      if: env.skip_qemu != 'true'
+      if: steps.qemu_check.outputs.skip_qemu != 'true'
       shell: bash
       run: sudo apt-get install -y libpipeline1 qemu-user-binfmt binfmt-support
