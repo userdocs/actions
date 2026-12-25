@@ -89,3 +89,22 @@ runs:
       if: steps.qemu_check.outputs.skip_qemu != 'true'
       shell: bash
       run: sudo apt-get install -y libpipeline1 qemu-user-binfmt binfmt-support
+
+    - name: Register 32-bit ARM binfmt on ARM64
+      if: steps.qemu_check.outputs.skip_qemu != 'true' && runner.arch == 'ARM64'
+      shell: bash
+      env:
+        qemu_target: ${{ steps.qemu_check.outputs.qemu_target }}
+      run: |
+        # Ubuntu's arm64 qemu-user-binfmt omits qemu-arm.conf, breaking 32-bit ARM on AArch64-only CPUs (e.g. Cobalt 100)
+        if [[ ${qemu_target} =~ ^(armel|armhf|armv7)$ ]]; then
+          if [[ ! -e /proc/sys/fs/binfmt_misc/qemu-arm && -f /usr/share/qemu/binfmt.d/qemu-arm.conf ]]; then
+            sudo mkdir -p /etc/binfmt.d
+            sudo ln -sfn /usr/share/qemu/binfmt.d/qemu-arm.conf /etc/binfmt.d/qemu-arm.conf
+            sudo systemctl restart systemd-binfmt
+          fi
+          if [[ ! -e /proc/sys/fs/binfmt_misc/qemu-arm ]]; then
+            printf '[ERROR] %s\n' '/proc/sys/fs/binfmt_misc/qemu-arm is not registered' >&2
+            exit 1
+          fi
+        fi
