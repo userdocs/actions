@@ -94,9 +94,11 @@ runs:
             ;;
         esac
 
-        curl -Lo- "https://github.com/editorconfig-checker/editorconfig-checker/releases/latest/download/editorconfig-checker-linux-${arch}.tar.gz" | tar xzf -
+        ec_dir="$(mktemp -d)"
+        trap 'rm -rf -- "${ec_dir}"' EXIT
+        curl -Lo- "https://github.com/editorconfig-checker/editorconfig-checker/releases/latest/download/editorconfig-checker-linux-${arch}.tar.gz" | tar xzf - -C "${ec_dir}"
         set +o pipefail
-        ./editorconfig-checker --exclude "${editorconfig_exclude}" | sed 's/\x1b\[[0-9;]*m//g' | { printf '%b\n' '```bash' >> "$GITHUB_STEP_SUMMARY"; tee -a "$GITHUB_STEP_SUMMARY"; printf '%b\n' '```' >> "$GITHUB_STEP_SUMMARY"; }
+        "${ec_dir}/editorconfig-checker" --exclude "${editorconfig_exclude}" | sed 's/\x1b\[[0-9;]*m//g' | { printf '%b\n' '```bash' >> "$GITHUB_STEP_SUMMARY"; tee -a "$GITHUB_STEP_SUMMARY"; printf '%b\n' '```' >> "$GITHUB_STEP_SUMMARY"; }
         exit_code="${PIPESTATUS[0]}"
         if [[ "${editorconfig_skip_exit}" != "true" ]]; then
           exit "${exit_code}"
